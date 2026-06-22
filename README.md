@@ -67,6 +67,6 @@ MIT
   title={Multiple Comparisons Is All You Need},
   author={Tower, Elliott},
   year={2026},
-  doi={10.5281/zenodo.XXXXXXX}
+  doi={10.5281/zenodo.20804639}
 }
 ```
