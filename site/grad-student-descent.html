@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grad Student Descent | MC-IAYN</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="container nav-container">
+    <a href="index.html" class="nav-logo">MC-IAYN</a>
+    <div class="nav-links">
+      <a href="multiple-comparisons.html">Multiple Comparisons</a>
+      <a href="hidden-paper.html">Hidden Paper Model</a>
+      <a href="grad-student-descent.html" class="active">Grad Student Descent</a>
+      <a href="mc_iayn_v5.pdf" download class="nav-pdf">Paper (PDF)</a>
+    </div>
+  </div>
+</nav>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="page-hero-number">III</div>
+    <h1>Grad Student Descent</h1>
+    <p class="subtitle">The field&rsquo;s true optimizer.</p>
+    <p class="page-hero-desc">The ML research community does not optimize via gradient descent. It optimizes via a population-based evolutionary metaheuristic in which the fitness function is &ldquo;did the paper get accepted&rdquo; and the mutation operator is &ldquo;a grad student had an idea at 2 AM.&rdquo;</p>
+  </div>
+</section>
+
+<!-- 1. THE OPTIMIZER -->
+<section id="gsd" class="tool-section">
+  <div class="container">
+    <div class="section-number">01</div>
+    <h2>Watch the Optimization</h2>
+    <p class="section-desc">A population of grad students explores the loss landscape. The fittest survive. The rest go to industry.</p>
+
+    <div class="gsd-container">
+      <canvas id="gsd-canvas" width="800" height="400"></canvas>
+      <div class="gsd-controls">
+        <button class="btn btn-primary" onclick="gsdStep()">Next Generation</button>
+        <button class="btn btn-secondary" onclick="gsdReset()">Reset Population</button>
+        <span class="gsd-gen" id="gsd-gen">Generation: 0</span>
+      </div>
+      <div class="gsd-log" id="gsd-log"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. THE ALGORITHM -->
+<section class="tool-section alt">
+  <div class="container">
+    <div class="section-number">02</div>
+    <h2>The Algorithm</h2>
+    <p class="section-desc">Grad Student Descent, formalized.</p>
+
+    <div class="algorithm-card">
+      <div class="algo-header">Algorithm 1: Grad Student Descent (GSD)</div>
+      <div class="algo-body">
+        <div class="algo-line"><strong>Input:</strong> Population of grad students G<sub>0</sub>, loss landscape F, advisor patience T</div>
+        <div class="algo-line"><strong>for</strong> t = 1, 2, &hellip;, T <strong>do</strong></div>
+        <div class="algo-line indent">Each g &isin; G<sub>t</sub> explores F via random walk (biased by Twitter trends)</div>
+        <div class="algo-line indent">Evaluate fitness: f(g) = &minus;loss(g) + prestige(advisor) + luck</div>
+        <div class="algo-line indent">Selection: top 50% survive; bottom 50% go to industry</div>
+        <div class="algo-line indent">Mutation: survivors produce offspring via &ldquo;I had an idea at 2 AM&rdquo;</div>
+        <div class="algo-line indent">Immigration: new first-years enter with fresh optimism</div>
+        <div class="algo-line"><strong>end for</strong></div>
+        <div class="algo-line"><strong>Output:</strong> Best individual publishes at NeurIPS; rest update LinkedIn</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. THE COUPLING THEOREM -->
+<section class="tool-section">
+  <div class="container">
+    <div class="section-number">03</div>
+    <h2>The Coupling Theorem</h2>
+    <p class="section-desc">The punchline of the entire paper: better science and worse statistics are controlled by the same parameter.</p>
+
+    <div class="theorem-card">
+      <div class="theorem-label">Theorem 15</div>
+      <p>The inner exploration breadth of GSD (how many configurations each student tries) is <strong>algebraically identical</strong> to the outer false-discovery inflation of MC-IAYN (how many comparisons inflate your FWER).</p>
+      <div class="theorem-math">
+        m<sub>inner</sub> = m<sub>outer</sub>
+      </div>
+      <p class="theorem-punchline">You cannot do better science (more thorough exploration) without also doing worse statistics (more multiple comparisons). They are the same number. The only escape is to decouple publication from SOTA claims. This is also the option no one will adopt.</p>
+    </div>
+
+    <div class="coupling-demo">
+      <div class="coupling-side science">
+        <h3>INNER LOOP</h3>
+        <span class="coupling-label">(Good Science)</span>
+        <div class="coupling-meter">
+          <div class="meter-fill science-fill" id="science-fill"></div>
+        </div>
+        <div class="coupling-stat" id="science-stat">Search quality: 50%</div>
+        <div class="coupling-caption">Exploration breadth</div>
+      </div>
+
+      <div class="coupling-center">
+        <input type="range" id="coupling-slider" min="1" max="500" value="50" class="coupling-slider">
+        <div class="coupling-m" id="coupling-m-display">m = 50</div>
+        <div class="coupling-lock">&#128274;</div>
+      </div>
+
+      <div class="coupling-side statistics">
+        <h3>OUTER LOOP</h3>
+        <span class="coupling-label">(Bad Statistics)</span>
+        <div class="coupling-meter">
+          <div class="meter-fill stats-fill" id="stats-fill"></div>
+        </div>
+        <div class="coupling-stat" id="stats-stat">FWER: 92%</div>
+        <div class="coupling-caption">False discovery inflation</div>
+      </div>
+    </div>
+
+    <p class="coupling-punchline" style="text-align: center; margin-top: 24px; color: var(--text-dim);">Try to move one without the other. You cannot. They are the same number.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-meta">
+      <p>This website was built by an LLM. The fittest code survived; the rest went to industry.</p>
+    </div>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <span class="footer-sep">|</span>
+      <a href="mc_iayn_v5.pdf" download>Download Paper</a>
+      <span class="footer-sep">|</span>
+      <a href="#cssl" onclick="alert('The CSSL grants unlimited rights to reproduce, distribute, and claim credit for this work, provided the user first corrects for every comparison they have ever made. In practice, this means no one is licensed to use this work.'); return false;">CSSL License</a>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

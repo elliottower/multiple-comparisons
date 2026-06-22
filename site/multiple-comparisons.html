@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multiple Comparisons | MC-IAYN</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="container nav-container">
+    <a href="index.html" class="nav-logo">MC-IAYN</a>
+    <div class="nav-links">
+      <a href="multiple-comparisons.html" class="active">Multiple Comparisons</a>
+      <a href="hidden-paper.html">Hidden Paper Model</a>
+      <a href="grad-student-descent.html">Grad Student Descent</a>
+      <a href="mc_iayn_v5.pdf" download class="nav-pdf">Paper (PDF)</a>
+    </div>
+  </div>
+</nav>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="page-hero-number">I</div>
+    <h1>Multiple Comparisons</h1>
+    <p class="subtitle">What if p-hacking wasn&rsquo;t a bug, but a feature?</p>
+    <p class="page-hero-desc">Running <em>m</em> independent tests at significance level <em>&alpha;</em> guarantees at least one false positive with probability 1&minus;(1&minus;&alpha;)<sup>m</sup>. Most researchers call this an embarrassing methodological flaw. We call it an algorithm.</p>
+  </div>
+</section>
+
+<!-- 1. P-VALUE SLOT MACHINE -->
+<section id="slot-machine" class="tool-section">
+  <div class="container">
+    <div class="section-number">01</div>
+    <h2>The P-Value Slot Machine</h2>
+    <p class="section-desc">Pull the lever to run an experiment on <strong>pure noise</strong>. There is no real effect. Keep pulling until you achieve significance. (You will.)</p>
+
+    <div class="slot-machine">
+      <div class="slot-display">
+        <div class="slot-header">EXPERIMENT RESULTS</div>
+        <div class="slot-pvalue" id="slot-pvalue">p = ???</div>
+        <div class="slot-status" id="slot-status">Ready</div>
+      </div>
+
+      <div class="slot-stats">
+        <div class="slot-stat">
+          <span class="stat-label">Experiments run</span>
+          <span class="stat-value" id="experiments-run">0</span>
+        </div>
+        <div class="slot-stat">
+          <span class="stat-label">Significant results</span>
+          <span class="stat-value" id="significant-count">0</span>
+        </div>
+        <div class="slot-stat">
+          <span class="stat-label">"Best" p-value</span>
+          <span class="stat-value" id="best-pvalue">&mdash;</span>
+        </div>
+      </div>
+
+      <button class="slot-lever" id="slot-lever" onclick="pullLever()">
+        &#127920; PULL LEVER
+      </button>
+      <button class="slot-lever auto" id="auto-lever" onclick="autoPlay()">
+        &#9889; AUTO-PLAY (100 experiments)
+      </button>
+
+      <div class="slot-history" id="slot-history"></div>
+
+      <div class="slot-share" id="slot-share" style="display:none">
+        <p class="share-text" id="share-text"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SIGNIFICANCE DECISION TREE -->
+<section id="decision-tree" class="tool-section alt">
+  <div class="container">
+    <div class="section-number">02</div>
+    <h2>The Significance Decision Tree</h2>
+    <p class="section-desc">Navigate the researcher's actual decision process. Try to find the path that doesn't lead to publication.</p>
+
+    <div class="tree-container">
+      <div class="tree-node" id="tree-root">
+        <p class="tree-question">Did your experiment yield a significant result?</p>
+        <div class="tree-options">
+          <button class="tree-btn yes" onclick="treeChoice('significant')">Yes (p &lt; 0.05)</button>
+          <button class="tree-btn no" onclick="treeChoice('not-significant')">No (p &gt; 0.05)</button>
+        </div>
+      </div>
+      <div class="tree-path" id="tree-path"></div>
+      <div class="tree-result" id="tree-result" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. ANTI-HYPOTHESIS QUADRANT QUIZ -->
+<section id="quiz" class="tool-section">
+  <div class="container">
+    <div class="section-number">03</div>
+    <h2>The Anti-Hypothesis Quadrant Quiz</h2>
+    <p class="section-desc">Five scenarios every ML researcher faces. See which quadrant you land in.</p>
+
+    <div class="quiz-container" id="quiz-container">
+      <div class="quiz-question" id="quiz-question">
+        <div class="quiz-progress" id="quiz-progress">Question 1 of 5</div>
+        <p class="quiz-text" id="quiz-text"></p>
+        <div class="quiz-options" id="quiz-options"></div>
+      </div>
+    </div>
+    <div class="quiz-result" id="quiz-result" style="display:none"></div>
+  </div>
+</section>
+
+<!-- 4. IS YOUR PAPER SOTA? -->
+<section id="sota-game" class="tool-section alt">
+  <div class="container">
+    <div class="section-number">04</div>
+    <h2>Is Your Paper SOTA?</h2>
+    <p class="section-desc">Your model has <strong>no actual advantage</strong> over the baseline. Can you beat SOTA anyway? (Spoiler: yes.)</p>
+
+    <div class="sota-container">
+      <div class="sota-display">
+        <div class="sota-baseline">
+          <span class="sota-label">Baseline accuracy</span>
+          <span class="sota-value">92.0%</span>
+        </div>
+        <div class="sota-current">
+          <span class="sota-label">Current SOTA</span>
+          <span class="sota-value">93.2%</span>
+        </div>
+        <div class="sota-yours">
+          <span class="sota-label">Your best result</span>
+          <span class="sota-value" id="sota-best">&mdash;</span>
+        </div>
+      </div>
+
+      <div class="sota-bar-container">
+        <div class="sota-bar">
+          <div class="sota-marker baseline" style="left: 0%">92.0%</div>
+          <div class="sota-marker sota-line" style="left: 60%">93.2%</div>
+          <div class="sota-marker yours" id="sota-yours-marker" style="display:none">&mdash;</div>
+        </div>
+      </div>
+
+      <div class="sota-controls">
+        <button class="btn btn-primary" onclick="runSOTAExperiment()">&#9881; Run Experiment</button>
+        <button class="btn btn-secondary" onclick="runSOTA50()">&#9889; Run 50 Experiments</button>
+        <button class="btn btn-reset" onclick="resetSOTA()">Reset</button>
+      </div>
+
+      <div class="sota-stats">
+        <span>Experiments: <strong id="sota-runs">0</strong></span>
+        <span>Your "model" is sampling from N(92.0, 0.8) &mdash; identical to the baseline.</span>
+      </div>
+
+      <div class="sota-victory" id="sota-victory" style="display:none">
+        <h3>&#127881; CONGRATULATIONS! YOU ACHIEVED SOTA! &#127881;</h3>
+        <p id="sota-victory-text"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. YOU DISCOVERED PRIOR WORK -->
+<section id="prior-work" class="tool-section">
+  <div class="container">
+    <div class="section-number">05</div>
+    <h2>You Discovered Prior Work</h2>
+    <p class="section-desc">You just found a paper that does the same thing as yours. What do you do?</p>
+
+    <div class="tree-container">
+      <div class="tree-node" id="prior-root">
+        <p class="tree-question">You found a paper that does the same thing as you. Do you cite it?</p>
+        <div class="tree-options">
+          <button class="tree-btn yes" onclick="priorChoice('cite')">Yes, cite it</button>
+          <button class="tree-btn no" onclick="priorChoice('ignore')">Pretend I never saw it</button>
+        </div>
+      </div>
+      <div class="prior-path" id="prior-path"></div>
+      <div class="prior-result" id="prior-result" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. FALSE POSITIVE CALCULATOR -->
+<section id="fwer-calculator" class="tool-section">
+  <div class="container">
+    <div class="section-number">06</div>
+    <h2>How Many False Positives Are You Hiding?</h2>
+    <p class="section-desc">Every experiment you run is a coin flip that can land on "significant" by chance. The more you run, the more certain you are to get at least one false positive. Enter your experimental pipeline below.</p>
+
+    <div class="calculator-grid">
+      <div class="calc-inputs">
+        <div class="input-group">
+          <label for="architectures">Architectures tried</label>
+          <input type="range" id="architectures" min="1" max="20" value="5">
+          <span class="range-val" id="architectures-val">5</span>
+        </div>
+        <div class="input-group">
+          <label for="hyperparams">Hyperparameter configs</label>
+          <input type="range" id="hyperparams" min="1" max="100" value="20">
+          <span class="range-val" id="hyperparams-val">20</span>
+        </div>
+        <div class="input-group">
+          <label for="seeds">Random seeds</label>
+          <input type="range" id="seeds" min="1" max="10" value="3">
+          <span class="range-val" id="seeds-val">3</span>
+        </div>
+        <div class="input-group">
+          <label for="baselines">Baselines compared</label>
+          <input type="range" id="baselines" min="1" max="20" value="5">
+          <span class="range-val" id="baselines-val">5</span>
+        </div>
+        <div class="input-group">
+          <label for="benchmarks">Benchmarks evaluated</label>
+          <input type="range" id="benchmarks" min="1" max="15" value="4">
+          <span class="range-val" id="benchmarks-val">4</span>
+        </div>
+      </div>
+
+      <div class="calc-results">
+        <div class="result-card">
+          <div class="result-label">Total comparisons (m)</div>
+          <div class="result-value" id="total-comparisons">6,000</div>
+          <div class="result-unit">Bonferronis (B)</div>
+        </div>
+        <div class="result-card danger">
+          <div class="result-label">Probability your best result is a false positive</div>
+          <div class="result-value" id="actual-fwer">&asymp; 1.000</div>
+          <div class="result-unit">FWER (Family-Wise Error Rate)</div>
+        </div>
+        <div class="result-card">
+          <div class="result-label">Your significance threshold should be</div>
+          <div class="result-value" id="corrected-alpha">8.3 &times; 10&sup1;</div>
+          <div class="result-unit">instead of the 0.05 you used</div>
+        </div>
+        <div class="result-card">
+          <div class="result-label">Comparisons you reported</div>
+          <div class="result-value">~3</div>
+          <div class="result-unit">(industry standard)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fwer-chart-container">
+      <canvas id="fwer-chart" width="800" height="300"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- 6. TEST SET HALF-LIFE -->
+<section id="halflife" class="tool-section alt">
+  <div class="container">
+    <div class="section-number">07</div>
+    <h2>Test Set Half-Life Calculator</h2>
+    <p class="section-desc">How much validity does your benchmark have left? Select a benchmark to find out.</p>
+
+    <div class="halflife-container">
+      <div class="halflife-select">
+        <select id="benchmark-select" onchange="updateHalfLife()">
+          <option value="">Choose a benchmark...</option>
+          <option value="imagenet" data-n="50000" data-models="500">ImageNet (2012&ndash;)</option>
+          <option value="cifar10" data-n="10000" data-models="224">CIFAR-10 (2009&ndash;)</option>
+          <option value="mmlu" data-n="14042" data-models="150">MMLU (2021&ndash;)</option>
+          <option value="humaneval" data-n="164" data-models="100">HumanEval (2021&ndash;)</option>
+          <option value="gsm8k" data-n="1319" data-models="80">GSM8K (2021&ndash;)</option>
+          <option value="squad" data-n="10570" data-models="300">SQuAD (2016&ndash;)</option>
+          <option value="glue" data-n="9815" data-models="200">GLUE (2018&ndash;)</option>
+        </select>
+      </div>
+
+      <div class="halflife-results" id="halflife-results" style="display:none">
+        <div class="halflife-card">
+          <div class="halflife-label">Test set size (n)</div>
+          <div class="halflife-value" id="hl-n">&mdash;</div>
+        </div>
+        <div class="halflife-card">
+          <div class="halflife-label">Models evaluated (~)</div>
+          <div class="halflife-value" id="hl-models">&mdash;</div>
+        </div>
+        <div class="halflife-card">
+          <div class="halflife-label">DFHPRR adaptive query limit (&radic;n)</div>
+          <div class="halflife-value" id="hl-sqrtn">&mdash;</div>
+        </div>
+        <div class="halflife-card" id="hl-status-card">
+          <div class="halflife-label">Benchmark status</div>
+          <div class="halflife-value" id="hl-status">&mdash;</div>
+        </div>
+        <div class="halflife-bar">
+          <div class="hl-bar-fill" id="hl-bar-fill"></div>
+          <div class="hl-bar-marker" id="hl-bar-marker"></div>
+        </div>
+        <div class="halflife-caption" id="hl-caption"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-meta">
+      <p>This website was built by an LLM.</p>
+    </div>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <span class="footer-sep">|</span>
+      <a href="mc_iayn_v5.pdf" download>Download Paper</a>
+      <span class="footer-sep">|</span>
+      <a href="#cssl" onclick="alert('The CSSL grants unlimited rights to reproduce, distribute, and claim credit for this work, provided the user first corrects for every comparison they have ever made. In practice, this means no one is licensed to use this work.'); return false;">CSSL License</a>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

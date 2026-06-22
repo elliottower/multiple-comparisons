@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Hidden Paper Model | MC-IAYN</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="container nav-container">
+    <a href="index.html" class="nav-logo">MC-IAYN</a>
+    <div class="nav-links">
+      <a href="multiple-comparisons.html">Multiple Comparisons</a>
+      <a href="hidden-paper.html" class="active">Hidden Paper Model</a>
+      <a href="grad-student-descent.html">Grad Student Descent</a>
+      <a href="mc_iayn_v5.pdf" download class="nav-pdf">Paper (PDF)</a>
+    </div>
+  </div>
+</nav>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="page-hero-number">II</div>
+    <h1>The Hidden Paper Model</h1>
+    <p class="subtitle">The paper is a latent variable.</p>
+    <p class="page-hero-desc">No human read any part of this paper before its submission. The author&rsquo;s knowledge of the manuscript comes from querying an LLM about it&mdash;making the paper a latent variable the author has never directly observed.</p>
+  </div>
+</section>
+
+<!-- 1. THE HIDDEN MARKOV MODEL -->
+<section class="tool-section">
+  <div class="container">
+    <div class="section-number">01</div>
+    <h2>The Hidden Markov Model</h2>
+    <p class="section-desc">Your paper is the hidden state. The LLM summary is the observation. You never see the real thing.</p>
+
+    <div class="hmm-diagram">
+      <div class="hmm-row">
+        <div class="hmm-layer-label">HIDDEN STATE<br><span>(the actual paper)</span></div>
+        <div class="hmm-nodes">
+          <div class="hmm-node hidden">S<sub>1</sub><span>Draft v1</span></div>
+          <div class="hmm-arrow">&rarr;</div>
+          <div class="hmm-node hidden">S<sub>2</sub><span>Draft v2</span></div>
+          <div class="hmm-arrow">&rarr;</div>
+          <div class="hmm-node hidden">S<sub>3</sub><span>Draft v3</span></div>
+          <div class="hmm-arrow">&rarr;</div>
+          <div class="hmm-node hidden">S<sub>4</sub><span>Submitted</span></div>
+        </div>
+      </div>
+
+      <div class="hmm-emissions">
+        <div class="hmm-emit-arrow">&darr;</div>
+        <div class="hmm-emit-arrow">&darr;</div>
+        <div class="hmm-emit-arrow">&darr;</div>
+        <div class="hmm-emit-arrow">&darr;</div>
+      </div>
+
+      <div class="hmm-row">
+        <div class="hmm-layer-label observed-label">OBSERVATIONS<br><span>(what you actually see)</span></div>
+        <div class="hmm-nodes">
+          <div class="hmm-node observed">O<sub>1</sub><span>&ldquo;It looks good&rdquo;</span></div>
+          <div class="hmm-spacer"></div>
+          <div class="hmm-node observed">O<sub>2</sub><span>&ldquo;Fixed the math&rdquo;</span></div>
+          <div class="hmm-spacer"></div>
+          <div class="hmm-node observed">O<sub>3</sub><span>&ldquo;Added HMM&rdquo;</span></div>
+          <div class="hmm-spacer"></div>
+          <div class="hmm-node observed">O<sub>4</sub><span>&ldquo;Ready to submit&rdquo;</span></div>
+        </div>
+      </div>
+
+      <div class="hmm-emissions">
+        <div class="hmm-emit-arrow up">&uarr;</div>
+        <div class="hmm-emit-arrow up">&uarr;</div>
+        <div class="hmm-emit-arrow up">&uarr;</div>
+        <div class="hmm-emit-arrow up">&uarr;</div>
+      </div>
+
+      <div class="hmm-row">
+        <div class="hmm-layer-label command-label">AUTHOR COMMANDS<br><span>(based on observations, not reality)</span></div>
+        <div class="hmm-nodes">
+          <div class="hmm-node command">&ldquo;Make it funnier&rdquo;</div>
+          <div class="hmm-spacer"></div>
+          <div class="hmm-node command">&ldquo;Add a theorem&rdquo;</div>
+          <div class="hmm-spacer"></div>
+          <div class="hmm-node command">&ldquo;Fix the figures&rdquo;</div>
+          <div class="hmm-spacer"></div>
+          <div class="hmm-node command">&ldquo;Ship it&rdquo;</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hmm-caption">
+      <p>At no point does the author observe S<sub>t</sub> directly. The author issues editorial commands based on O<sub>t</sub>, which update S<sub>t+1</sub> through a second noisy channel. <strong>The author performs approximate posterior inference on the contents of their own manuscript.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. THE AUTHORSHIP GAP -->
+<section class="tool-section">
+  <div class="container">
+    <div class="section-number">02</div>
+    <h2>The Authorship Gap Theorem</h2>
+    <p class="section-desc">How much do you actually know about your own paper?</p>
+
+    <div class="theorem-card">
+      <div class="theorem-label">Theorem 20</div>
+      <p>Let <em>I</em> be the author&rsquo;s intended claims, and let <em>P</em> be the claims in the published paper, produced by a chain of <em>k</em> LLM intermediaries L<sub>1</sub>, &hellip;, L<sub>k</sub> with no feedback channel. Then by the data processing inequality:</p>
+      <div class="theorem-math">
+        I(I;&thinsp;P) &le; min<sub>j</sub> I(I;&thinsp;L<sub>j</sub>)
+      </div>
+      <p class="theorem-punchline">The mutual information between the author and the published paper is bounded above by the weakest link in the LLM chain. Every intermediary can only lose information, never gain it.</p>
+    </div>
+
+    <div class="gap-interactive">
+      <h4>How wide is your authorship gap?</h4>
+      <div class="gap-sliders">
+        <div class="gap-input">
+          <label>LLM intermediaries in your pipeline</label>
+          <input type="range" id="gap-k" min="1" max="10" value="3" oninput="updateGap()">
+          <span class="range-val" id="gap-k-val">3</span>
+        </div>
+        <div class="gap-input">
+          <label>Channel capacity per intermediary (bits)</label>
+          <input type="range" id="gap-capacity" min="1" max="100" value="60" oninput="updateGap()">
+          <span class="range-val" id="gap-capacity-val">60%</span>
+        </div>
+      </div>
+      <div class="gap-result" id="gap-result">
+        <div class="gap-bar-container">
+          <div class="gap-bar-label">Your ideas</div>
+          <div class="gap-bar full"></div>
+          <span>100%</span>
+        </div>
+        <div class="gap-bar-container">
+          <div class="gap-bar-label">What survived</div>
+          <div class="gap-bar" id="gap-bar-survived" style="width: 21.6%"></div>
+          <span id="gap-pct">21.6%</span>
+        </div>
+        <p class="gap-verdict" id="gap-verdict">You retain 21.6% of your original information. The other 78.4% was lost in translation. You are the author of a paper you mostly did not write.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. HOW THIS PAPER WAS ACTUALLY MADE -->
+<section class="tool-section alt">
+  <div class="container">
+    <div class="section-number">03</div>
+    <h2>How This Paper Was Actually Made</h2>
+    <p class="section-desc">This is not a thought experiment. This is what actually happened.</p>
+
+    <div class="process-timeline">
+      <div class="process-step">
+        <div class="process-icon">1</div>
+        <div class="process-content">
+          <h4>Perplexity Deep Research</h4>
+          <p>The author described the paper concept via voice/prose. Perplexity Deep Research generated the initial draft. The author did not read it.</p>
+        </div>
+      </div>
+      <div class="process-step">
+        <div class="process-icon">2</div>
+        <div class="process-content">
+          <h4>Claude Code Editing</h4>
+          <p>The author gave high-level editorial commands ("make it funnier," "add real math," "fix the figures") to Claude Code, which edited the LaTeX directly. The author did not read the LaTeX.</p>
+        </div>
+      </div>
+      <div class="process-step">
+        <div class="process-icon">3</div>
+        <div class="process-content">
+          <h4>LLM Review Council</h4>
+          <p>A panel of 3 LLMs reviewed the paper and provided feedback. The author received summaries of the reviews. The author did not read the reviews in full.</p>
+        </div>
+      </div>
+      <div class="process-step">
+        <div class="process-icon">4</div>
+        <div class="process-content">
+          <h4>Submission</h4>
+          <p>The paper was submitted. No human has read it end-to-end. The Authorship Gap Theorem and Hidden Paper Model are not metaphors&mdash;they are descriptions of the actual methodology used to produce this work.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-meta">
+      <p>This website was built by an LLM. The author performed approximate posterior inference on its contents.</p>
+    </div>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <span class="footer-sep">|</span>
+      <a href="mc_iayn_v5.pdf" download>Download Paper</a>
+      <span class="footer-sep">|</span>
+      <a href="#cssl" onclick="alert('The CSSL grants unlimited rights to reproduce, distribute, and claim credit for this work, provided the user first corrects for every comparison they have ever made. In practice, this means no one is licensed to use this work.'); return false;">CSSL License</a>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

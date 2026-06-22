@@ -1,0 +1,31 @@
+# Results
+negative_results/
+honest_analysis/
+corrections/
+failed_experiments/
+reviewer_2_was_right/
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.nav
+*.snm
+*.toc
+*.vrb
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# The experiments that didn't work
+unreported/
+the_other_846/

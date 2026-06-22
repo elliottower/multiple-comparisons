@@ -1,0 +1,1147 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{metropolis}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathmorphing,positioning,shapes.geometric}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{algorithmic}
+
+\definecolor{sota}{HTML}{E74C3C}
+\definecolor{safe}{HTML}{27AE60}
+\definecolor{chill}{HTML}{95A5A6}
+\definecolor{accent}{HTML}{3498DB}
+\definecolor{sincolor}{HTML}{E74C3C}
+
+\hypersetup{colorlinks=true,linkcolor=.,urlcolor=accent,citecolor=accent}
+
+\title{Multiple Comparisons Is All You Need}
+\subtitle{A Satirical-but-Theoretically-Grounded Treatment of the Only Technique You Will Ever Need in Machine Learning Research}
+\author{Elliot Tower}
+\date{2026}
+\institute{}
+
+\begin{document}
+
+\maketitle
+
+\begin{frame}{Overview}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\hyperlink{sl:part1}{\textbf{Part 1: The problem}}\\[0.15em]
+{\footnotesize%
+\quad 1.~\hyperlink{sl:intro}{Introduction}\\
+\quad 2.~\hyperlink{sl:mc}{The multiple comparisons problem}\\
+\quad 3.~\hyperlink{sl:thm1}{Theorem 1: Fundamental Theorem}\\
+\quad 4.~\hyperlink{sl:rdfa}{Lemma 4: RDFA}%
+}\vspace{0.4em}
+
+\hyperlink{sl:part2}{\textbf{Part 2: Causal framework}}\\[0.15em]
+{\footnotesize%
+\quad 5.~\hyperlink{sl:scm}{Structural causal model}\\
+\quad 6.~\hyperlink{sl:thm6}{Theorem 6: Non-identification}\\
+\quad 7.~\hyperlink{sl:thm9}{Theorem 9: do(honest)}%
+}\vspace{0.4em}
+
+\hyperlink{sl:part3}{\textbf{Part 3: The algorithms}}\\[0.15em]
+{\footnotesize%
+\quad 8.~\hyperlink{sl:garden}{Garden of publishing paths}\\
+\quad 9.~\hyperlink{sl:mciayn}{MC-IAYN algorithm}\\
+\quad 10.~\hyperlink{sl:gsd}{Grad Student Descent}\\
+\quad 11.~\hyperlink{sl:coupling}{Coupling Theorem}%
+}
+\end{column}
+\begin{column}{0.48\textwidth}
+\hyperlink{sl:part4}{\textbf{Part 4: Lower bounds}}\\[0.15em]
+{\footnotesize%
+\quad 12.~\hyperlink{sl:thm13}{MC-IAYN dominance}\\
+\quad 13.~\hyperlink{sl:thm15}{Winner's curse \& no free significance}\\
+\quad 14.~\hyperlink{sl:thm18}{Why test sets decay}%
+}\vspace{0.4em}
+
+\hyperlink{sl:part5}{\textbf{Part 5: Selected results}}\\[0.15em]
+{\footnotesize%
+\quad 15.~\hyperlink{sl:exp}{Experimental setup}\\
+\quad 16.~\hyperlink{sl:ablation}{Ablation and competing methods}\\
+\quad 17.~\hyperlink{sl:dark}{The dark matter of ML compute}%
+}\vspace{0.4em}
+
+\hyperlink{sl:part6}{\textbf{Part 6: Discussion}}\\[0.15em]
+{\footnotesize%
+\quad 18.~\hyperlink{sl:sober}{The sober sentence}\\
+\quad 19.~\hyperlink{sl:thm23}{Goodhart-Cram\'er-Rao}\\
+\quad 20.~\hyperlink{sl:what}{What should actually be done}\\
+\quad 21.~\hyperlink{sl:checklist}{Appendices and NeurIPS checklist}%
+}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+%  PART 1: THE PROBLEM
+% ============================================================
+
+\begin{frame}[plain]
+\hypertarget{sl:part1}{}
+\vfill
+\begin{center}
+  \setlength{\fboxrule}{2.5pt}%
+  \fcolorbox{black}{white}{\parbox{0.65\textwidth}{\centering\vspace{0.8em}
+    {\Large\bfseries Part 1: The Problem}
+  \vspace{0.8em}}}
+\end{center}
+\vfill
+\end{frame}
+
+\begin{frame}{Introduction}
+\hypertarget{sl:intro}{}
+
+New papers arrive weekly, each claiming SOTA, each with an ablation table with a suspiciously convenient final row. Critics call this benchmark overfitting, selective reporting, the garden of forking paths.
+
+\vspace{0.3em}
+
+We argue they missed something: \textbf{these are not bugs. They are the algorithm.}
+
+\vspace{0.3em}
+
+Rather than correcting for multiple comparisons, one should \textbf{maximize} them. The expected number of false positives scales linearly with $m$; this is not a problem but a guarantee.
+
+\vspace{0.3em}
+
+If you flip a coin enough times, you will eventually get heads ten times in a row. A statistician calls this expected. A physicist calls this entropy. An ML researcher calls this a contribution and submits it to NeurIPS.
+
+\vspace{0.3em}
+
+{\small This work extends \href{https://arxiv.org/abs/2309.08632}{\textit{Pretraining on the Test Set Is All You Need}} from one technique to the full publication pipeline.}
+\end{frame}
+
+% ============================================================
+%  2. BACKGROUND
+% ============================================================
+
+\begin{frame}{The multiple comparisons problem}
+\hypertarget{sl:mc}{}
+
+For $m$ independent tests at significance level $\alpha$, the \href{https://en.wikipedia.org/wiki/Family-wise_error_rate}{family-wise error rate (FWER)}:
+
+\begin{center}
+$\text{FWER} = 1 - (1 - \alpha)^m$
+\end{center}
+
+With $m = 10$ and $\alpha = 0.05$: 40\% chance of a spurious rejection.
+
+With $m = 100$: FWER $\to$ 1.0.
+
+\vspace{0.3em}
+
+\textbf{In plain English.} Test 100 salad dressings for their effect on marathon times. Even if no dressing does anything, $\sim$5 will ``work'' at $p < 0.05$. Ranch dressing does not make you faster.
+
+\vspace{0.3em}
+
+The garden of forking paths\footnote{\href{http://www.stat.columbia.edu/~gelman/research/unpublished/p_hacking.pdf}{Gelman \& Loken (2013)}}: researchers who make data-contingent analysis choices implicitly traverse a vast decision tree. Even if only one comparison is reported, the nominal 5\% false positive rate becomes a fiction.
+\end{frame}
+
+% ============================================================
+%  3. CORE THEORY
+% ============================================================
+
+\begin{frame}{Theorem 1: The Fundamental Theorem of Empirical ML}
+\hypertarget{sl:thm1}{}
+
+\textbf{Theorem 1.} Let $f$ and $g$ be any two models with non-identical performance distributions. For any $\epsilon > 0$, there exists $m^*$ such that for $m \geq m^*$ benchmarks, $\Pr(f \text{ beats } g \text{ on at least one}) \geq 1 - \epsilon$.
+
+\vspace{0.3em}
+
+\textbf{Proof.} Under $H_0$ on $B_i$, false positive rate is $\alpha$. For $m$ benchmarks where $H_0$ holds:
+\[
+  \Pr(\text{at least one false positive}) = 1-(1-\alpha)^m \qquad m^* = \left\lceil \frac{\log\epsilon}{\log(1-\alpha)} \right\rceil
+\]
+For $\alpha=0.05$, $\epsilon = 0.01$: $m^* \approx 90$. With 47 benchmarks (typical NeurIPS), $\Pr(\text{win}) > 90\%$. \hfill $\square$
+
+\vspace{0.3em}
+
+\textbf{Corollary 2.} $\Pr(\text{win}) \to 1$ as $m \to \infty$, regardless of actual performance.
+
+\textbf{Corollary 3 (Ablation).} Given $K$ components, $\Pr(\text{non-trivial ablation table}) \to 1$ as $K \to \infty$.
+\end{frame}
+
+\begin{frame}{Lemma 4: RDFA (Researcher Degrees of Freedom Amplification)}
+\hypertarget{sl:rdfa}{}
+
+\textbf{Lemma 4 (RDFA).} Let $D_1, \ldots, D_d$ be the researcher's degrees of freedom (preprocessing, architectures, hyperparameters, metrics, seeds). Let $m = \prod_{j=1}^d |D_j|$. Then:
+\[
+  \text{FWER}_\text{eff} \geq 1-(1-\alpha)^m
+\]
+regardless of whether the researcher explicitly computes multiple $p$-values.
+
+\vspace{0.5em}
+
+This holds even when the researcher is acting in complete good faith, has never heard of p-hacking, and genuinely believes they are performing a single comparison. We call this ``innocent multiple comparisons.'' \textbf{The statistics do not recognize this defense.}
+
+\vspace{0.5em}
+
+\textbf{Principle 5 (\href{https://en.wikipedia.org/wiki/Bonferroni_correction}{Bonferroni} Inversion).} To guarantee SOTA at nominal significance $\alpha$, run at least $m^*$ comparisons and report only the best result without correction. This is already widely practiced; we are merely making it official.
+
+\vspace{0.3em}
+
+\textit{Limitations of Section 3: All of the above is correct.}
+\end{frame}
+
+% ============================================================
+%  PART 2: CAUSAL FRAMEWORK
+% ============================================================
+
+\begin{frame}[plain]
+\hypertarget{sl:part2}{}
+\vfill
+\begin{center}
+  \setlength{\fboxrule}{2.5pt}%
+  \fcolorbox{black}{white}{\parbox{0.65\textwidth}{\centering\vspace{0.8em}
+    {\Large\bfseries Part 2: Causal Framework}
+  \vspace{0.8em}}}
+\end{center}
+\vfill
+\end{frame}
+
+\begin{frame}{The Structural Causal Model of a Research Paper}
+\hypertarget{sl:scm}{}
+
+{\footnotesize We model the publication pipeline as an \href{https://en.wikipedia.org/wiki/Causal_model\#Structural_causal_models}{SCM}. Key equation: $B \leftarrow f_B(R_\text{raw}, U_B)$ --- the benchmark is selected \textit{after} seeing raw results. The red dashed edge ($R_\text{raw} \to B$) is THE SIN.}
+
+\vspace{-0.5em}
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.8cm and 1.2cm,
+  obs/.style={circle, draw, thick, minimum size=6.5mm, font=\scriptsize},
+  unobs/.style={circle, draw, dashed, gray!70!black, minimum size=6.5mm, font=\scriptsize, text=gray!70!black},
+  every edge/.style={draw, -{Stealth[length=4pt]}, thick},
+  sin/.style={draw=sincolor, very thick, dashed, -{Stealth[length=4pt]}},
+  scale=0.6, transform shape,
+]
+  \node[obs] (M) {$M$};
+  \node[obs, right=of M] (H) {$H$};
+  \node[obs, below right=0.9cm and 0.3cm of H] (Rraw) {$R_{\!\text{raw}}$};
+  \node[obs, right=1.8cm of Rraw] (B) {$B$};
+  \node[obs, below=0.9cm of B] (R) {$R$};
+  \node[obs, below=0.9cm of R] (P) {$P$};
+  \node[obs, right=of P] (C) {$C$};
+  \node[unobs, above=0.5cm of M] (UM) {$U_M$};
+  \node[unobs, above=0.5cm of H] (UH) {$U_H$};
+  \node[unobs, above=0.5cm of B] (UB) {$U_B$};
+  \node[unobs, left=0.5cm of Rraw] (UR) {$U_R$};
+  \path (UM) edge (M); \path (M) edge (H); \path (UH) edge (H);
+  \path (M) edge (Rraw); \path (H) edge (Rraw); \path (UR) edge (Rraw);
+  \path (UB) edge (B); \path (Rraw) edge (R); \path (B) edge (R);
+  \path (R) edge (P); \path (P) edge (C);
+  \path[sin] (Rraw) edge[bend left=25]
+    node[above, font=\scriptsize\bfseries, sincolor, pos=0.5] {THE SIN} (B);
+\end{tikzpicture}
+\end{center}
+
+\vspace{-0.5em}
+{\footnotesize This is benchmark selection bias given causal structure. The result you report is conditioned on which benchmark you chose, which was conditioned on which result looked best. Everyone does this. Almost no one draws the DAG.}
+\end{frame}
+
+\begin{frame}{Theorem 6: Non-Identification}
+\hypertarget{sl:thm6}{}
+
+\textbf{Theorem 6 (Non-Identification).} Under the SCM, $Q = \Pr(R > R_\text{baseline} \mid \text{do}(M))$ is NOT identified from the observed distribution when $B$ is downstream of $R_\text{raw}$.
+
+\vspace{0.2em}
+
+\textbf{Proof.} $B$ is a \href{https://en.wikipedia.org/wiki/Collider_(statistics)}{collider} ($R_\text{raw} \to B \leftarrow U_B$). Conditioning on $B$ --- which we always do --- opens a confounding path. Hence $Q$ is not identified. \hfill $\square$
+
+\vspace{0.3em}
+
+\textbf{Corollary 7 (Consolation Prize).} The observed $\Pr(R > R_\text{baseline} \mid B = b^*)$ is well-defined. This is the \textbf{Conditional Observational Victory (COV)} statistic. It answers ``did my model win on this benchmark?'' not ``is my model better?''
+
+\vspace{0.3em}
+
+\textbf{Proposition 8 (Backdoor Adjustment).} Report results on ALL benchmarks with correction:
+\[
+  \Pr(R \mid \text{do}(M)) = \sum_{b \in \mathcal{B}} \Pr(R \mid M, B=b) \cdot \Pr(B=b)
+\]
+This is called ``doing your experiments properly.'' We include it for completeness.
+\end{frame}
+
+\begin{frame}{Theorem 9: do(honest) Identifiability}
+\hypertarget{sl:thm9}{}
+
+\textbf{Theorem 9.} Define $\text{do}(\text{honest})$ as removing the edge $R_\text{raw} \to B$. Then:
+\begin{enumerate}
+  \item Under do(honest), $Q = \Pr(R > R_\text{baseline} \mid \text{do}(M))$ is identified.
+  \item do(honest) is the \textbf{unique minimal intervention} that restores identifiability.
+\end{enumerate}
+
+\vspace{0.3em}
+
+\textbf{Proof.} (1) Removing $R_\text{raw} \to B$ eliminates $B$'s collider status. Conditioning on $B$ no longer opens confounding. \href{https://en.wikipedia.org/wiki/Backdoor_criterion}{Backdoor criterion} satisfied via empty set. (2) Only this edge's removal deconfounds. Any other single deletion leaves the collider intact. \hfill $\square$
+
+\vspace{0.5em}
+
+The intervention that restores identifiability is an intervention on the \textit{experimenter}, not the experiment.
+
+We leave the implementation details as an exercise for tenure committees.
+\end{frame}
+
+% ============================================================
+%  PART 3: THE ALGORITHMS
+% ============================================================
+
+\begin{frame}[plain]
+\hypertarget{sl:part3}{}
+\vfill
+\begin{center}
+  \setlength{\fboxrule}{2.5pt}%
+  \fcolorbox{black}{white}{\parbox{0.65\textwidth}{\centering\vspace{0.8em}
+    {\Large\bfseries Part 3: The Algorithms}
+  \vspace{0.8em}}}
+\end{center}
+\vfill
+\end{frame}
+
+\begin{frame}{The Garden of Publishing Paths}
+\hypertarget{sl:garden}{}
+
+\begin{center}
+\begin{tikzpicture}[
+  level distance=1cm,
+  sibling distance=0.9cm,
+  edge from parent/.style={draw, -{Stealth[length=3pt]}, thin},
+  every node/.style={font=\tiny},
+  grow=down,
+  level 1/.style={sibling distance=3.5cm},
+  level 2/.style={sibling distance=1.4cm},
+  level 3/.style={sibling distance=0.85cm},
+  scale=0.75, transform shape,
+]
+\node[draw, rounded corners, fill=safe!15, font=\small\bfseries] {Idea}
+  child { node[draw, rounded corners, fill=white] {CNN}
+    child { node[draw, rounded corners, fill=white] {Adam}
+      child { node[fill=gray!20, rounded corners] {meh} }
+      child { node[fill=gray!20, rounded corners] {meh} }
+      child { node[fill=gray!20, rounded corners] {bad} }
+    }
+    child { node[draw, rounded corners, fill=white] {SGD}
+      child { node[fill=gray!20, rounded corners] {bad} }
+      child { node[fill=gray!20, rounded corners] {meh} }
+    }
+  }
+  child { node[draw, rounded corners, fill=white] {Transformer}
+    child { node[draw, rounded corners, fill=white] {AdamW}
+      child { node[fill=gray!20, rounded corners] {bad} }
+      child { node[fill=sota!25, rounded corners, draw=sota, thick, font=\tiny\bfseries] (sotanode) {SOTA!} }
+      child { node[fill=gray!20, rounded corners] {meh} }
+    }
+    child { node[draw, rounded corners, fill=white] {Lion}
+      child { node[fill=gray!20, rounded corners] {meh} }
+      child { node[fill=gray!20, rounded corners] {bad} }
+    }
+  }
+  child { node[draw, rounded corners, fill=white] {SSM}
+    child { node[draw, rounded corners, fill=white] {Adam}
+      child { node[fill=gray!20, rounded corners] {meh} }
+      child { node[fill=gray!20, rounded corners] {bad} }
+    }
+    child { node[draw, rounded corners, fill=white] {AdamW}
+      child { node[fill=gray!20, rounded corners] {meh} }
+      child { node[fill=gray!20, rounded corners] {bad} }
+      child { node[fill=gray!20, rounded corners] {bad} }
+    }
+  };
+\node[font=\scriptsize\bfseries, sota, below=1pt of sotanode] {Only this one goes in the paper};
+\end{tikzpicture}
+\end{center}
+
+\vspace{-0.3em}
+{\small A single idea branches through architecture ($\times$5), optimizer ($\times$4), lr schedule ($\times$5), batch size ($\times$4), seeds ($\times$10), benchmarks ($\times$5), \ldots\ $\approx$ \textbf{49 million} possible ``papers.'' The probability that the one reported is the one that looks best approaches 1.0 for any moderately experienced researcher. The gray nodes represent the supplementary material that will never exist.}
+\end{frame}
+
+\begin{frame}{The Significance Decision Tree (The Optimal Reporting Algorithm)}
+\begin{center}
+\begin{tikzpicture}[scale=0.55, transform shape,
+  decision/.style={draw, diamond, thick, aspect=2.5, inner sep=2pt, font=\footnotesize, align=center},
+  result/.style={draw, rounded corners, thick, fill=sota!15, font=\footnotesize, align=center, minimum width=2cm},
+  arrow/.style={-{Stealth[length=5pt]}, thick},
+]
+  \node[decision, fill=accent!10] (q1) at (0, 0) {1-tailed\\test\\significant?};
+  \node[result] (r1) at (5, 0) {Report\\1-tailed result};
+  \draw[arrow] (q1) -- (r1) node[midway, above, font=\footnotesize] {Yes};
+  \node[decision, fill=accent!10] (q2) at (0, -2.5) {2-tailed\\test\\significant?};
+  \draw[arrow] (q1) -- (q2) node[midway, left, font=\footnotesize] {No};
+  \node[result] (r2) at (5, -2.5) {Report\\2-tailed result};
+  \draw[arrow] (q2) -- (r2) node[midway, above, font=\footnotesize] {Yes};
+  \node[decision, fill=accent!10] (q3) at (0, -5) {Different\\metric?};
+  \draw[arrow] (q2) -- (q3) node[midway, left, font=\footnotesize] {No};
+  \node[result] (r3) at (5, -5) {Report\\different metric};
+  \draw[arrow] (q3) -- (r3) node[midway, above, font=\footnotesize] {Yes};
+  \node[result, fill=chill!20] (r4) at (0, -7) {Reframe as\\``exploratory''};
+  \draw[arrow] (q3) -- (r4) node[midway, left, font=\footnotesize] {No};
+  \coordinate (turn) at (7.5, -7);
+  \draw[arrow, sota, dashed] (r4.east) -- (turn) -- (7.5, 0) -- (r1.east);
+  \node[font=\tiny, sota] at (4, -7.25) {also report};
+  \node[font=\small\bfseries, chill, align=center] at (9, -3.5) {All paths\\lead to\\publication};
+\end{tikzpicture}
+\end{center}
+{\small There is no ``do not report'' leaf. This is not a flowchart of bad practice; it is the \textbf{acceptance-maximizing strategy} under the current incentive structure. The researcher who reaches the bottom adds more seeds and re-enters at the top.}
+\end{frame}
+
+\begin{frame}{The Garden, But Honest}
+\begin{center}
+\begin{tikzpicture}[scale=0.85, transform shape]
+  \node[draw, rounded corners, fill=safe!15, font=\small\bfseries] (idea) at (0,0) {Idea};
+  \draw[very thick, -{Stealth[length=6pt]}, safe] (idea) -- ++(0,-1.2)
+    node[draw, rounded corners, fill=white, font=\small] (method) {One method};
+  \draw[very thick, -{Stealth[length=6pt]}, safe] (method) -- ++(0,-1.2)
+    node[draw, rounded corners, fill=white, font=\small] (eval) {One evaluation};
+  \draw[very thick, -{Stealth[length=6pt]}, safe] (eval) -- ++(0,-1.2)
+    node[draw, rounded corners, fill=gray!20, font=\small] (result) {One result};
+  \draw[very thick, -{Stealth[length=6pt]}, gray] (result) -- ++(0,-1.2)
+    node[draw, rounded corners, fill=sota, text=white, font=\small\bfseries] (reject) {Rejected};
+  \node[font=\footnotesize, gray, align=left, anchor=west] at (2.5, -1.2)
+    {No forking paths.\\No selection.\\No story.};
+  \node[font=\footnotesize, gray, align=left, anchor=west] at (2.5, -3.6)
+    {The result is unimpressive.\\The paper is rejected.\\Science worked.};
+\end{tikzpicture}
+\end{center}
+
+What pre-registered research looks like. The researcher arrives at one result. It is correct. It is unimpressive. The paper is rejected. Contrast with Figure 3.
+\end{frame}
+
+\begin{frame}{Theorem 10: Literature-Level FDR}
+
+\textbf{Theorem 10.} Let $\mathcal{L}$ be the set of all accepted papers at a top venue. If each paper conducts $m$ implicit comparisons and reports a single ``significant'' result:
+\[
+  \text{FDR}_\mathcal{L} \geq \frac{\alpha \cdot m \cdot |\mathcal{L}_0|}{|\mathcal{L}|}
+\]
+where $\mathcal{L}_0 \subseteq \mathcal{L}$ is the set of papers whose underlying hypotheses are false.
+
+\vspace{0.3em}
+
+With $m \approx 50{,}000$, $\alpha = 0.05$, and $|\mathcal{L}_0|/|\mathcal{L}| = 0.3$ (a charitable assumption): \textbf{FDR $\approx$ 0.75}. Three-quarters of ``significant'' results may be false positives.
+
+\vspace{0.2em}
+
+We do not claim this is true. We merely claim it is not obviously false.
+
+\vspace{0.2em}
+
+\textit{Limitations of Section 5: The branching factors are conservative. We know this because we tried several estimates and reported the one that made the point most effectively.}
+\end{frame}
+
+% ============================================================
+%  6. THE MC-IAYN ALGORITHM
+% ============================================================
+
+\begin{frame}{The MC-IAYN Algorithm}
+\hypertarget{sl:mciayn}{}
+
+{\scriptsize
+\begin{algorithmic}[1]
+\REQUIRE Model $f$, baselines $G$, benchmarks $\mathcal{B}$, significance $\alpha$, budget $T$, patience $\tau$
+\ENSURE ``State-of-the-art'' result ($p < \alpha$, nominal)
+\STATE \textbf{Initialize:} deadline $\leftarrow$ Friday, hope $\leftarrow$ 1.0
+\FOR{$t = 1, \ldots, T$}
+  \STATE Sample hyperparameter config $h_t \sim \mathcal{H}$
+  \FOR{each $B_j \in \mathcal{B}$}
+    \STATE Compute $p_{t,j,i}$ for all baselines $g_i$
+  \ENDFOR
+  \IF{$\min_{j,i}\; p_{t,j,i} < \alpha$}
+    \STATE \textbf{Record win} $(h_t^*, B_j^*, g_i^*)$
+  \ENDIF
+\ENDFOR
+\STATE Select $h^*$ with lowest $p$-value
+\STATE In paper, state: ``We evaluate on $B_{j^*}$ and compare to $g_{i^*}$''
+\STATE \textbf{Do not mention} $T$, the number of benchmarks, or any of the above
+\IF{deadline $< 0$}
+  \STATE \textbf{goto} step 12 \hfill {\scriptsize (``We evaluate on $B_{j^*}$\ldots'')}
+\ENDIF
+\end{algorithmic}
+}
+
+\vspace{0.3em}
+
+{\footnotesize The provably acceptance-maximizing protocol for empirical ML research (Theorem 13). Any single-comparison protocol is strictly dominated.}
+\end{frame}
+
+\begin{frame}{Units of measurement and the Best-of-$k$ distribution}
+
+\textbf{We define:} \textbf{1 Bonferroni (B)} $=$ one hypothesis test at $\alpha = 0.05$.
+
+{\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+A typical hyperparameter sweep & $\sim$500\,B \\
+A full MC-IAYN run & $\sim$5,000\,B \\
+A career in machine learning & $\sim 10^6$\,B \\
+\bottomrule
+\end{tabular}
+}
+
+Most are never reported. Even a model with zero true advantage needs only finite compute: $T^* = O(\log(1/\epsilon)/\alpha^2)$.
+
+\vspace{0.3em}
+
+\textbf{Best-of-$k$ Reporting.} Selecting the best of $k$ seeds from $\mathcal{N}(\mu, \sigma^2)$:
+\[
+  E[\max(X_1, \ldots, X_k)] \approx \mu + \sigma\sqrt{2\log k}
+\]
+For $k=10$ seeds, $\sigma = 0.5\%$: inflates the result by $\sim$1.07\% --- larger than many claimed SOTA improvements. We leave the implications as an exercise.
+\end{frame}
+
+\begin{frame}{The RDF Module: Reviewer Degrees of Freedom}
+
+MC-IAYN extends at the ``Major Revision'' stage:
+
+\begin{enumerate}\setlength\itemsep{3pt}
+  \item Read reviewer comments
+  \item Identify which additional experiments would make the paper ``stronger''
+  \item Run those experiments. If they support the claim: add to paper. If they contradict: interpret as ``failure mode analysis'' in a footnote
+  \item Resubmit with: ``\textit{We thank the reviewers for the suggestion to include additional experiments, which further validate our claims.}''
+\end{enumerate}
+
+\vspace{0.3em}
+
+\textit{Limitations of Section 6: The algorithm terminates. Real MC-IAYN does not.}
+\end{frame}
+
+% ============================================================
+%  7. GRAD STUDENT DESCENT
+% ============================================================
+
+\begin{frame}{Grad Student Descent: The Field's True Optimizer}
+\hypertarget{sl:gsd}{}
+
+The field's actual optimizer is not Adam, AdamW, or SGD. It is a population of sleep-deprived graduate students performing random search with truncation selection.
+
+\vspace{0.3em}
+
+\textbf{Definition.} Let $\mathcal{X}$ be the configuration space, $F: \mathcal{X} \to \mathbb{R}$ the loss. GSD:
+\begin{enumerate}\setlength\itemsep{1pt}
+  \item \textbf{Random init.} Each student $i$ selects $x_i \in \mathcal{X}$ ``somewhat randomly''$^*$
+  \item \textbf{Fitness eval.} Evaluate $F(x_i)$
+  \item \textbf{Truncation selection.} Keep top-$k$; discard the rest$^{**}$
+  \item \textbf{Mutation.} Tweak lr, add a layer, change dropout
+  \item \textbf{Iterate.} Return to 2. Repeat until deadline
+\end{enumerate}
+
+{\footnotesize $^*$``Whatever was in the last paper from a lab with more GPUs.''\\ $^{**}$``Discard'' in the academic sense: they graduate and go to industry.}
+\end{frame}
+
+\begin{frame}{Grad Student Descent on the loss manifold}
+
+{\small Ten grad students are initialized randomly across $\mathcal{X}$. Six are eliminated ({\color{sota}$\times$}). Four survive ({\color{safe}$\bigcirc$}). The survivors' hyperparameters become next generation's ``well-known best practices.'' The eliminated students become first authors on unrelated papers.}
+
+\vspace{-0.2em}
+\begin{center}
+\begin{tikzpicture}[scale=0.6, transform shape]
+  \draw[thick, chill, smooth]
+    plot coordinates {(0,3.5) (1.5,2.8) (3,1.5) (5,1.0) (7,0.7) (9,0.5) (10,1.5)};
+  \draw[thick, safe, decorate, decoration={random steps, segment length=4mm, amplitude=2.5mm}]
+    (0,3.5) -- (1,2.8) -- (2,3.2) -- (3,1.5) -- (4,2.0) -- (5,1.0) -- (6,1.8) -- (7,0.7) -- (8,1.2) -- (9,0.5) -- (10,1.5);
+  \draw[->] (-0.3,0) -- (10.5,0) node[right, font=\footnotesize\bfseries] {Configuration space $\mathcal{X}$};
+  \draw[->] (0,-0.3) -- (0,4.5) node[above, font=\footnotesize\bfseries] {Loss $F(x)$};
+  \foreach \x/\y/\label in {
+    0.5/3.3/1, 1.8/3.0/2, 2.5/3.1/3, 3.5/1.7/4, 4.5/1.9/5,
+    5.5/1.1/6, 6.5/1.7/7, 7.5/0.8/8, 8.5/1.1/9, 9.5/1.3/10
+  }{ \node[circle, fill=gray!40, inner sep=2.5pt, font=\scriptsize] at (\x, \y+0.3) {\label}; }
+  \foreach \x/\y in {0.5/3.6, 1.8/3.3, 2.5/3.4, 4.5/2.2, 6.5/2.0, 9.5/1.6} {
+    \draw[sota, very thick] (\x-0.18, \y+0.18) -- (\x+0.18, \y-0.18);
+    \draw[sota, very thick] (\x-0.18, \y-0.18) -- (\x+0.18, \y+0.18); }
+  \foreach \x/\y in {3.5/2.0, 5.5/1.4, 7.5/1.1, 8.5/1.4} {
+    \draw[safe, very thick] (\x, \y) circle (0.28); }
+  \node[draw, rounded corners, fill=white, font=\scriptsize, align=center, inner sep=3pt] at (5.2, 4.2) {``Have you tried\\lr = 3e-4?''};
+  \draw[thin] (5.3, 3.8) -- (5.5, 1.7);
+  \node[draw, rounded corners, fill=white, font=\scriptsize, align=center, inner sep=3pt] at (7.8, 3.8) {``Karpathy\\did it.''};
+  \draw[thin] (7.7, 3.4) -- (7.5, 1.4);
+  \draw[{Stealth}-, safe, very thick] (9.2, 0.3) -- (9.8, -0.5) node[right, font=\small\bfseries, safe] {Global min (alleged)};
+  \node[font=\footnotesize, gray] at (2, 4.3) {Gen 1: random init};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}{The Communication Fork and the Desperation Scalar}
+
+\textbf{Do the grad students talk to each other?}
+\begin{itemize}\setlength\itemsep{2pt}
+  \item Only compete $\to$ evolutionary algorithm
+  \item Share results on Twitter/X $\to$ particle swarm optimization
+  \item Copy with minor changes and publish $\to$ memetic algorithm (a.k.a.\ post-BERT NLP)
+\end{itemize}
+
+\vspace{0.3em}
+
+\textbf{The Desperation Scalar.} $\delta(t) = 1/(T - t + \epsilon)$, where $\epsilon > 0$ prevents division by zero but does not prevent tears. As $t \to T$: mutation $\to 0$, FWER $\to \infty$.
+
+\vspace{0.2em}
+
+{\scriptsize
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Tier} & \textbf{Selection pressure} & \textbf{Mutation} & \textbf{FWER} \\
+\midrule
+Undergrad RA & None (cannot be fired) & Copy last year's & Near zero \\
+PhD (1--3) & Low & High (exploration) & Low \\
+PhD (4--6) & $\delta(t) \to \infty$ & Collapses to zero & \textbf{Dominant} \\
+PI & Does not evaluate $F(x)$ & Receives reports & Indirect \\
+\bottomrule
+\end{tabular}
+}
+
+{\scriptsize The lab is a Hidden Markov Model. Science = latent state. Group meeting slides = observations.}
+
+{\scriptsize Any sufficiently advanced hyperparameter search is indistinguishable from architectural innovation.}
+\end{frame}
+
+% ============================================================
+%  8. THE COUPLING THEOREM
+% ============================================================
+
+\begin{frame}{Theorem 11: The Coupling Theorem --- The Bilevel Publication Optimizer}
+\hypertarget{sl:coupling}{}
+
+{\footnotesize MC-IAYN (reporting) and GSD (optimization) are the \textbf{same algorithm} on different objectives, coupled through $m$.}
+
+\vspace{-0.2em}
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, thick, minimum width=1.8cm, minimum height=0.65cm, align=center, font=\tiny},
+  arrow/.style={-{Stealth[length=4pt]}, thick},
+  scale=0.72, transform shape,
+]
+% --- Left: Inner loop (blue) ---
+\node[box, fill=safe!15, font=\tiny\bfseries] (students) at (-3.5, 3.5) {$N$ Grad Students};
+\node[box, fill=safe!10] (configs) at (-3.5, 2.2) {Try $m$ configs};
+\node[box, fill=safe!10] (eval) at (-3.5, 0.9) {Evaluate on benchmarks};
+\node[box, fill=safe!15] (best) at (-3.5, -0.3) {Best model $x^*$};
+\draw[arrow, safe] (students) -- (configs);
+\draw[arrow, safe] (configs) -- (eval);
+\draw[arrow, safe] (eval) -- (best);
+\draw[arrow, safe, dashed] (best.west) -- ++(-0.9,0) |- (students.west)
+  node[pos=0.5, left, font=\tiny, safe] {next gen};
+\node[font=\scriptsize\bfseries, safe] at (-3.5, 4.5) {INNER LOOP};
+\node[font=\tiny, safe] at (-3.5, 4.2) {(Good Science)};
+
+% --- Right: Outer loop (red) ---
+\node[box, fill=sota!15, font=\tiny\bfseries] (results) at (3.5, 3.5) {$m$ results};
+\node[box, fill=sota!10] (select) at (3.5, 2.2) {Select lowest $p$-value};
+\node[box, fill=sota!10] (report) at (3.5, 0.9) {Report only that one};
+\node[box, fill=sota!15] (paper) at (3.5, -0.3) {``SOTA'' paper};
+\draw[arrow, sota] (results) -- (select);
+\draw[arrow, sota] (select) -- (report);
+\draw[arrow, sota] (report) -- (paper);
+\node[font=\scriptsize\bfseries, sota] at (3.5, 4.2) {OUTER LOOP};
+\node[font=\tiny, sota] at (3.5, 3.9) {(Bad Statistics)};
+
+% --- Center: Coupling ---
+\node[draw, ultra thick, fill=yellow!40, rounded corners=5pt, font=\normalsize\bfseries,
+      minimum size=1cm, inner sep=3pt] (m) at (0, 2.2) {$m$};
+\draw[ultra thick, -{Stealth[length=6pt]}, safe] (configs.east) -- (m.west)
+  node[midway, above=3pt, font=\tiny\bfseries] {exploration};
+\draw[ultra thick, -{Stealth[length=6pt]}, sota] (m.east) -- (results.west)
+  node[midway, above=3pt, font=\tiny\bfseries] {multiplicity};
+\node[draw, thick, fill=yellow!25, rounded corners=3pt, font=\tiny\bfseries,
+      inner sep=4pt, align=center] at (0, -0.3) {Same $m$\\Same experiments\\Same number};
+\end{tikzpicture}
+\end{center}
+
+\vspace{-0.3em}
+{\footnotesize There is no way to increase $m$ on the left without increasing it on the right. The yellow box is the coupling.}
+\end{frame}
+
+\begin{frame}{Theorem 11: The Coupling Theorem (cont.)}
+
+\textbf{In plain English.} The more experiments you run to find the best model (good science), the more opportunities for a mediocre model to look great by chance (bad statistics). They are the same number. This is \href{https://en.wikipedia.org/wiki/Goodhart\%27s_law}{Goodhart's Law} wearing a lab coat.
+
+\vspace{0.3em}
+
+\textbf{Theorem 11 (Coupling).} The inner exploration breadth of GSD and the outer false-discovery rate of MC-IAYN are determined by the same parameter $m$:
+\[
+  \underbrace{m}_{\text{GSD exploration}} = \underbrace{m}_{\text{MC-IAYN multiplicity}} \qquad P(\text{find good model}) \uparrow \;\Longleftrightarrow\; \text{FWER} \uparrow
+\]
+
+\textbf{Proof.} Each config $x_i$ evaluated by GSD is one implicit hypothesis test. Total $m = N \cdot G \cdot |\mathcal{B}|$ --- exactly the multiplicity parameter in Lemma 4. The inner loop's $m$ and the outer loop's $m$ are not analogous --- they are literally the same integer. \hfill $\square$
+
+\vspace{0.2em}
+
+\textit{Corollary 12 (Goodhart's).} If funding increases $m$ (by hiring more students), it simultaneously increases FWER. Your grant application is a proposal to increase the false discovery rate.
+\end{frame}
+
+% ============================================================
+%  PART 4: LOWER BOUNDS
+% ============================================================
+
+\begin{frame}[plain]
+\hypertarget{sl:part4}{}
+\vfill
+\begin{center}
+  \setlength{\fboxrule}{2.5pt}%
+  \fcolorbox{black}{white}{\parbox{0.65\textwidth}{\centering\vspace{0.8em}
+    {\Large\bfseries Part 4: Lower Bounds}
+  \vspace{0.8em}}}
+\end{center}
+\vfill
+\end{frame}
+
+\begin{frame}{Theorem 13: MC-IAYN Dominance}
+\hypertarget{sl:thm13}{}
+
+\textbf{Theorem 13 (MC-IAYN Dominance).} For any model $f$ and single-comparison protocol $\pi_1$, there exists an MC-IAYN protocol $\pi_m$ such that $\Pr(\text{accept} \mid f, \pi_m) \geq \Pr(\text{accept} \mid f, \pi_1)$, with strict inequality when $f$ has nonzero variance.
+
+\textbf{Proof sketch.} Stochastic dominance of the max-of-$k$ distribution. We are applying \href{https://en.wikipedia.org/wiki/Rao\%E2\%80\%93Blackwell_theorem}{Rao-Blackwell} without its unbiasedness requirement --- which, we will omit from the paper. \hfill $\square$
+
+\vspace{0.3em}
+
+\textbf{Conjecture 14 (Reproducing SOTA Is Annoying).} Reconstructing the true performance distribution requires effort exponential in the number of unreported experiments.
+
+\textit{We previously stated this as a theorem with the word ``NP-hard,'' which we were using in the informal sense of ``computationally annoying.'' In review, we realized that half-jokes about real complexity classes are worse than committed jokes. We have downgraded accordingly.}
+\end{frame}
+
+\begin{frame}{Theorem 15: The Winner's Curse}
+\hypertarget{sl:thm15}{}
+
+\textbf{Theorem 15.} The reported result $\hat{X}^* = \max_i (X_i + \epsilon_i)$ satisfies:
+\[
+  E[\hat{X}^*] \geq E[\max_i X_i] + \sigma \cdot \Theta(\sqrt{\log m})
+\]
+The reported performance exceeds the true best by $O(\sqrt{\log m})$ due to selection on noise.
+
+\vspace{0.3em}
+
+For $m = 1{,}000$, $\sigma = 0.5\%$: inflation $\approx 1.86\%$ --- which exceeds most claimed SOTA improvements on \href{https://www.image-net.org/}{ImageNet}\footnote{\href{https://arxiv.org/abs/1409.0575}{Russakovsky et al., ``ImageNet Large Scale Visual Recognition Challenge'' (IJCV 2015)}} since 2020. The progress may be real. It is also smaller than the noise.
+\end{frame}
+
+\begin{frame}{Theorems 16 \& 17: No Free Significance / Deadline Optional Stopping}
+
+\textbf{Theorem 16 (No Free Significance).} Under $H_0$, the marginal scientific value of the $k$-th test is non-positive. Every rejection is a false positive. Additional tests contribute only false positives.
+
+\textbf{Proof.} Under $H_0$, true positives = 0 for all $k$. False positives = $k\alpha$, increasing in $k$. \hfill $\square$
+
+\vspace{0.3em}
+
+\textbf{Theorem 17 (Deadline Optional Stopping).} Under stopping rule $\tau = \min\{t : p_t < \alpha \text{ or } t = T_\text{deadline}\}$:
+\[
+  \alpha^* = 1 - (1 - \alpha)^{T_\text{deadline}}
+\]
+
+For a 3-month project with weekly checkpoints: $\alpha^* \approx 0.46$.
+
+For a 5-year PhD with monthly checkpoints: $\alpha^* \approx 0.95$.
+
+{\small Your significance threshold is literally a function of your grant end date. This is a feature.}
+\end{frame}
+
+\begin{frame}{Theorem 18 (DFHPRR): Why Test Sets Have a Half-Life}
+\hypertarget{sl:thm18}{}
+
+\textbf{Theorem 18 (DFHPRR).}\footnote{\href{https://arxiv.org/abs/1411.2664}{Dwork, Feldman, Hardt, Pitassi, Reingold \& Roth, ``Preserving Statistical Validity in Adaptive Data Analysis'' (2015)}} For a dataset of $n$ samples, at most $O(\sqrt{n})$ adaptively chosen queries can be answered before empirical answers diverge from truth by $> \epsilon$.
+
+\vspace{0.3em}
+
+For ImageNet ($n \approx 50{,}000$): $\sqrt{50{,}000} \approx 224$ adaptive queries before statistical exhaustion.
+
+\vspace{0.3em}
+
+The community has evaluated substantially more than 224 models on ImageNet. The test set has been dead for years; we are performing inference on a corpse.
+
+\vspace{0.3em}
+
+{\small CIFAR-10: dead since approximately 2019. GLUE: the body has been there a while. SuperGLUE: showing early signs of decomposition.}
+
+\vspace{0.3em}
+
+\textit{Limitations of Section 9: We proved that more tests make things worse. We tested this claim on several theorems before reporting the most convincing one.}
+\end{frame}
+
+% ============================================================
+%  10. EXPERIMENTAL VALIDATION
+% ============================================================
+
+\begin{frame}[plain]
+\hypertarget{sl:part5}{}
+\vfill
+\begin{center}
+  \setlength{\fboxrule}{2.5pt}%
+  \fcolorbox{black}{white}{\parbox{0.65\textwidth}{\centering\vspace{0.8em}
+    {\Large\bfseries Part 5: Selected Results}
+  \vspace{0.8em}}}
+\end{center}
+\vfill
+\end{frame}
+
+\begin{frame}{Experimental setup}
+\hypertarget{sl:exp}{}
+
+{\small 47 benchmarks. 23 baselines (GPT-2, GPT-2 with slightly different dropout, GPT-2 with one fewer layer, GPT-2 with one more layer, \ldots). 847 experiments (12,400 A100 GPU-hours). We report the single best configuration. $p < 0.05$ via $t$-test over 3 seeds (selected from 10). No corrections. We do not see the problem.}
+
+\vspace{0.1em}
+
+\begin{center}
+{\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Benchmark & Prev.\ SOTA & MC-IAYN & Improv.\ & $p$-value \\
+\midrule
+ImageNet Top-1 & 91.1\% & 91.3\% & +0.2\% & 0.041 \\
+CIFAR-10 & 99.5\% & 99.6\% & +0.1\% & 0.038 \\
+GLUE & 91.2 & 91.4 & +0.2 & 0.047 \\
+SuperGLUE & 89.7 & 90.1 & +0.4 & 0.033 \\
+OGB-molhiv & 0.834 & 0.841 & +0.7\% & 0.049 \\
+ETTh1 MSE & 0.449 & 0.441 & $-$0.8\% & 0.044 \\
+BenchmarkXIV & N/A & 94.7\% & --- & 0.001 \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+\begin{center}
+All $p$-values narrowly below 0.05, which is a coincidence.
+\end{center}
+\end{frame}
+
+\begin{frame}{Ablation and competing methods}
+\hypertarget{sl:ablation}{}
+
+{\scriptsize
+\begin{minipage}[t]{0.46\textwidth}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Configuration & ImageNet & $p$ vs.\ full \\
+\midrule
+MC-IAYN (full) & 91.3\% & --- \\
+w/o benchmark selection & 90.8\% & 0.031 \\
+w/o baseline selection & 90.7\% & 0.028 \\
+w/o hyperparameter sweep & 90.6\% & 0.022 \\
+w/o seed selection & 90.9\% & 0.044 \\
+All components removed & 90.5\% & 0.019 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.50\textwidth}
+\raggedleft
+\begin{tabular}{@{}lccc c@{}}
+\toprule
+Method & GPU-hrs & $p$ & Code & Repl. \\
+\midrule
+Careful experiment & $\sim$200 & 0.12 & \checkmark & $\sim$0.7 \\
+Standard NeurIPS & $\sim$2k & 0.041 & Partial & $\sim$0.4 \\
+MC-IAYN (ours) & $\sim$12k & 0.001 & --- & N/A \\
+Pretrain on test set & 0 & $<$0.0001 & N/A & 1.0$^*$ \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+}
+
+\vspace{0.5em}
+
+{\small Every component is necessary. We are confident.} \hfill {\small $^*$Trivially reproducible. Not useful.}
+\end{frame}
+
+\begin{frame}{The dark matter of ML compute}
+\hypertarget{sl:dark}{}
+
+If the average NeurIPS paper runs $\sim$500 configs and reports the best:
+
+$\sim$3,000 papers/year $\times$ 500 = $\sim$1.5M unreported experiment-runs per venue per year.
+
+At $\sim$100 GPU-hours each: \textbf{150 million GPU-hours} of unreported compute at NeurIPS alone.
+
+Across all major ML venues: over \textbf{1 billion GPU-hours per year} of compute that produced results no one will ever see.
+
+\vspace{0.3em}
+
+This is the dark matter of ML research: it exerts gravitational influence on the published results (via \href{https://en.wikipedia.org/wiki/Selection_bias}{selection bias}) but is itself unobservable.
+\end{frame}
+
+% ============================================================
+%  PART 6: DISCUSSION
+% ============================================================
+
+\begin{frame}[plain]
+\hypertarget{sl:part6}{}
+\vfill
+\begin{center}
+  \setlength{\fboxrule}{2.5pt}%
+  \fcolorbox{black}{white}{\parbox{0.65\textwidth}{\centering\vspace{0.8em}
+    {\Large\bfseries Part 6: Discussion}
+  \vspace{0.8em}}}
+\end{center}
+\vfill
+\end{frame}
+
+\begin{frame}{The Authorship Gap Theorem}
+
+No human has read this paper in its entirety. The authorship pipeline is a Markov chain:
+
+\begin{center}
+$\underbrace{I}_\text{Ideas} \to \underbrace{X}_\text{Prompt} \to \underbrace{L_1}_\text{Perplexity} \to \underbrace{L_2}_\text{Claude} \to \underbrace{L_3}_\text{Council} \to \underbrace{P}_\text{Paper}$
+\end{center}
+
+\vspace{0.2em}
+
+By the \textbf{\href{https://en.wikipedia.org/wiki/Data_processing_inequality}{data processing inequality}}, each link can only \textit{lose} information:
+\[
+  I(I;\, P) \leq \min_{j \in \{1,\ldots,k\}} I(I;\, L_j)
+\]
+
+The mutual information between the author's ideas and the paper is bounded by the channel capacity of the \textbf{weakest LLM in the chain}.
+\end{frame}
+
+% ============================================================
+%  12. APPENDICES HIGHLIGHTS
+% ============================================================
+
+\begin{frame}{Glossary for non-statisticians}
+\vfill
+\begin{center}
+{\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Term} & \textbf{Translation} \\
+\midrule
+$p$-value & How surprised you should be \\
+$p < 0.05$ & ``Surprised enough'' (arbitrary threshold) \\
+FWER & Probability of being fooled at least once \\
+FDR & Fraction of your results that are lies \\
+Bonferroni correction & Being more suspicious when you test more things \\
+Collider & A node that ruins everything \\
+State-of-the-art & Best on one benchmark, today, with these seeds \\
+Goodhart's Law & When a measure becomes a target, it stops working \\
+Truncation selection & Keep the winners, fire the losers \\
+Reviewer 2 & A folkloric figure of uncertain reading comprehension \\
+Camera-ready & The version that no longer reflects the reviewed paper \\
+Anonymous & The second-most-prolific author in ML \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+\vfill
+\end{frame}
+
+\begin{frame}{The Reviewer Triptych}
+\vfill
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+& \textbf{Summary} & \textbf{Score} & \textbf{Conf.} \\
+\midrule
+R1 & ``Novel and timely. Needs more baselines.'' & 6/10 (Accept) & 4/5 \\
+R2 & ``Known since Bonferroni. Unprofessional.'' & 3/10 (Reject) & 5/5 \\
+R3 & ``Loved it! Laughed a lot! Strong reject.'' & 2/10 (Reject) & 3/5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{0.5em}
+
+R3's score is the lowest despite being the most enthusiastic, which is itself a demonstration of MC-IAYN applied to the review process.
+\vfill
+\end{frame}
+
+\begin{frame}{The circular appendices and NeurIPS Checklist}
+\hypertarget{sl:checklist}{}
+\vfill
+\begin{center}
+{\scriptsize
+\begin{tabular}{@{}lp{5.5cm}@{}}
+\toprule
+F: Results Not Reported & $n = 847$. Reported: 7. The rest is \rule{2cm}{6pt} \\
+G: Corrections Applied & \textit{This page intentionally left blank.} \\
+H: Comparison Count & Total: 585. Adjusted $\alpha$: See I. \\
+I: Correction Procedure & Method: See H for the count. \\
+J: Adjusted Thresholds & All values: See I. \\
+\bottomrule
+\end{tabular}
+}
+
+\vspace{0.3em}
+
+Each points to the next. None contain numbers.
+
+\vspace{0.3em}
+
+{\scriptsize
+\begin{tabular}{@{}p{3.8cm}lp{4.5cm}@{}}
+\toprule
+\textbf{Question} & \textbf{Ans.} & \textbf{Comment} \\
+\midrule
+Strong assumptions? & Yes & We assume you want to publish. \\
+Statistical tests? & Yes & Many. We report the best one. \\
+Code available? & Yes & Upon reasonable request. \\
+Experiments support claims? & Yes & We predicted significance. Found it. QED. \\
+Ethics board? & No & The ethics board is a collider. \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+\vfill
+\end{frame}
+
+% ============================================================
+%  13. LIMITATIONS, IMPACT, CONCLUSION
+% ============================================================
+
+\begin{frame}{The Sober Sentence}
+\hypertarget{sl:sober}{}
+
+\vspace{2em}
+
+\begin{center}
+\fbox{\parbox{0.85\textwidth}{\large\textbf{The Sober Sentence.} \textit{If only one sentence of this paper is taken seriously, let it be this one: the number of experiments the field runs to find good models is the same number it should be correcting for, and it isn't.}}}
+\end{center}
+
+\vspace{2em}
+
+The humor is in the framing, not the underlying problem. The Fundamental Theorem is the union bound. The non-identification result is standard do-calculus. The Coupling Theorem is new: it connects ``grad students search too broadly'' and ``papers report too selectively'' by showing they are the \textit{same parameter}.
+\end{frame}
+
+\begin{frame}{Theorem 23: Goodhart-Cram\'er-Rao}
+\hypertarget{sl:thm23}{}
+
+\textbf{Theorem 23.} No unbiased estimator of true model quality can achieve variance below $1/\mathcal{I}(\theta)$, where $\mathcal{I}$ is the Fisher information of the benchmark w.r.t.\ the model parameter $\theta$. Since benchmarks are chosen to minimize estimator variance on the \textit{reported} model, they are maximally biased estimators of \textit{held-out} performance.
+
+\vspace{0.3em}
+
+You cannot have both low variance on the benchmark and low bias off it.
+
+\vspace{0.3em}
+
+Benchmark overfitting is not a moral failing. It is a \href{https://en.wikipedia.org/wiki/Cram\%C3\%A9r\%E2\%80\%93Rao_bound}{Cram\'er-Rao} tradeoff.\footnote{Cram\'er, \textit{Mathematical Methods of Statistics} (1946); Rao, ``Information and accuracy attainable in the estimation of statistical parameters'' (1945).} The community selects benchmarks that are maximally informative about the models it already has, which makes them minimally informative about models it does not. This is not corruption. It is estimation theory.
+\end{frame}
+
+\begin{frame}{What should actually be done}
+\hypertarget{sl:what}{}
+
+Since this is a serious-but-satirical paper, we feel obligated to outline actual solutions. None are our contribution; all are already known and largely ignored.
+
+\begin{enumerate}\setlength\itemsep{2pt}
+  \item \textbf{Pre-registration} of evaluation protocols before running experiments
+  \item \textbf{Multiple comparisons corrections} applied to hyperparameter searches, baselines, and benchmarks
+  \item \textbf{Full reporting} of all configurations attempted
+  \item \textbf{Replication studies} before accepting SOTA claims as ground truth
+  \item \textbf{Controlling the inner loop}: either (a) reduce $m$ (less exploration --- worse science), (b) correct for the actual $m$ used, or (c) decouple publication from SOTA claims entirely
+\end{enumerate}
+
+Option (c) is the only one that doesn't require a tradeoff. It is also the one no one will adopt.
+\end{frame}
+
+\begin{frame}{Conclusion}
+
+The garden of forking paths is real. The literature-level FDR is probably alarming. Better science and worse statistics share a gradient.
+
+\vspace{0.3em}
+
+The solution has been known for decades: preregister, correct for multiplicity, report everything, and accept that your model might just be\ldots\ fine.
+
+Not state-of-the-art. Just fine.
+
+\vspace{0.5em}
+
+\textbf{And that's okay.}
+
+\vspace{0.3em}
+
+We hope future work will demonstrate that \underline{Multiple Comparisons Is All You Need} Is All You Need.
+\end{frame}
+
+\begin{frame}{Limitations, broader impact}
+
+\textbf{Limitations} (described to prevent reviewers from discovering them):
+\begin{enumerate}\setlength\itemsep{2pt}
+  \item We decline to provide data because MC-IAYN does not require data.
+  \item Real publication has more confounders, including acceptance probability being higher if the title contains ``Is All You Need.''
+  \item Theorem 13 is hand-wavy. We accept this.
+  \item This paper itself uses MC-IAYN. We accept this irony.
+\end{enumerate}
+{\scriptsize This list was generated via MC-IAYN over possible self-criticisms; we report the most flattering.}
+
+\vspace{0.3em}
+
+\textbf{Broader impact.} This paper's broader impact is negative. We have formalized how to cheat. In our defense, everyone was already cheating; we have merely written it down. We hope making the algorithm explicit helps, the way publishing a virus's source code helps antivirus researchers. We acknowledge that antivirus researchers do not typically submit the virus to NeurIPS.
+\end{frame}
+
+\begin{frame}{Acknowledgments}
+
+{\small
+We thank Reviewer 2 in advance for misunderstanding the joke.
+
+We thank our advisors, who advised against this paper.\footnote{Caveat: we have no advisors.} They were correct.
+
+We thank the grad students; their contributions were essential and their names are not on this paper.
+
+We thank the inventor of $p < 0.05$ for choosing a number round enough to become an industry standard and arbitrary enough to sustain an entire field's worth of theater (though it is still largely ignored).
+}
+
+\textbf{Funding:} \$0 and 4,000\,mg of caffeine. If we had funding, we would have run more experiments, which would have increased the FWER.
+
+\textbf{Competing interests:} We have a competing interest in getting this accepted, which, by the Coupling Theorem, is in tension with our interest in it being true.
+
+\textbf{Author contributions:} All authors contributed equally to the multiple comparisons.
+\end{frame}
+
+\begin{frame}{References}
+
+{\scriptsize
+\begin{itemize}\setlength\itemsep{1pt}
+  \item \href{https://arxiv.org/abs/1706.03762}{Vaswani et al., ``Attention Is All You Need'' (NeurIPS 2017)}
+  \item \href{https://arxiv.org/abs/1411.2664}{Dwork, Feldman, Hardt, Pitassi, Reingold \& Roth, ``The Reusable Holdout'' (Science 2015)}
+  \item \href{http://www.stat.columbia.edu/~gelman/research/unpublished/p_hacking.pdf}{Gelman \& Loken, ``The Garden of Forking Paths'' (2013)}
+  \item \href{https://doi.org/10.1257/aer.20190687}{Brodeur, Cook \& Heyes, ``Methods Matter: p-Hacking in Economics'' (AER 2020)}
+  \item \href{https://arxiv.org/abs/2309.08632}{``Pretraining on the Test Set Is All You Need'' (arXiv 2023)}
+  \item \href{https://arxiv.org/abs/2110.11564}{Bouthillier et al., ``Hyperparameter Optimization Is Deceiving Us'' (NeurIPS 2021)}
+  \item \href{https://arxiv.org/abs/2405.02200}{``Rethinking Empirical Research in Machine Learning'' (arXiv 2024)}
+  \item \href{https://pubmed.ncbi.nlm.nih.gov/41002850/}{``Graduate Student Evolutionary Algorithm'' (GSEA, 2025)}
+  \item \href{https://doi.org/10.1214/aoms/1177730197}{Wald, ``Sequential Tests of Statistical Hypotheses'' (Ann.\ Math.\ Stat.\ 1945)}
+  \item \href{https://arxiv.org/abs/1904.07633}{``The HARK Side of Deep Learning'' (arXiv 2019)}
+  \item \href{https://arxiv.org/abs/2512.19700}{``All You Need Is Not All You Need'' (arXiv 2025)}
+\end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Thank you}
+
+\textbf{Repository:} \href{https://github.com/elliottower/multiple-comparisons}{github.com/elliottower/multiple-comparisons}
+
+\textbf{Paper:} \href{https://github.com/elliottower/multiple-comparisons}{Multiple Comparisons Is All You Need} {\footnotesize (unreviewed, unedited, unhinged)}
+
+\textbf{Site:} \href{https://elliottower.github.io/multiple-comparisons}{elliottower.github.io/multiple-comparisons}
+
+\textbf{Contact:} \texttt{elliot@elliottower.ai}
+
+\vspace{0.2em}
+\rule{0.5\textwidth}{0.2pt}
+
+\textbf{Serious repository:} \href{https://github.com/elliottower/benchmarks-engines}{github.com/elliottower/benchmarks-engines}
+
+\textbf{Serious slides:}\footnote{Please pretend this is the one you read first.} \href{https://github.com/elliottower/benchmarks-engines/blob/main/slides/benchmarks_engines_slides_v1.pdf}{PDF}
+
+\textbf{Serious paper:} \href{https://github.com/elliottower/benchmarks-engines/blob/main/paper/benchmarks_engines_v12.tex}{Benchmarks Are Engines, Not Cameras: Performativity, Proof Cultures, and the Social Production of Machine Learning Knowledge}
+\end{frame}
+
+\begin{frame}{Citation}
+\vfill
+\begin{center}
+{\small
+Tower, E. (2026). \textit{Multiple Comparisons Is All You Need.}
+}
+
+\vspace{0.8em}
+
+{\small \textbf{DOI:} \href{https://doi.org/10.5281/zenodo.XXXXXXX}{10.5281/zenodo.XXXXXXX}}
+
+\vspace{1em}
+
+{\scriptsize
+\texttt{@misc\{tower2026mciayn,} \\
+\texttt{~~title=\{Multiple Comparisons Is All You Need\},} \\
+\texttt{~~author=\{Tower, Elliott\},} \\
+\texttt{~~year=\{2026\},} \\
+\texttt{~~doi=\{10.5281/zenodo.XXXXXXX\}} \\
+\texttt{\}}
+}
+\end{center}
+\vfill
+\end{frame}
+
+\end{document}

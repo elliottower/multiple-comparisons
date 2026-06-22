@@ -1,0 +1,5 @@
+numpy>=1.0          # for p-hacking
+scipy               # for the t-tests we report the best of
+matplotlib          # for making the good results look better
+pandas              # for dropping the rows that didn't work
+random              # technically a stdlib but we use it more than torch
